@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Медовый постмейкер</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #FDF6E3; font-family: sans-serif; color: #2C1A00; padding: 20px 16px 60px; }
+  h2 { text-align: center; color: #8B4513; margin-bottom: 8px; font-size: 22px; }
+  .subtitle { text-align: center; color: #A0680A; font-size: 13px; margin-bottom: 20px; }
+  .label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #8B4513; margin: 16px 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { cursor: pointer; border: 2px solid #ddd; border-radius: 20px; padding: 7px 14px; background: transparent; font-family: sans-serif; font-size: 14px; color: #888; }
+  .chip.active { border-color: #E8A020; background: #FFF3CC; color: #8B4513; font-weight: 700; }
+  .platforms { display: flex; gap: 8px; }
+  .platform { cursor: pointer; flex: 1; border: 2px solid #ddd; border-radius: 10px; padding: 10px 6px; background: transparent; font-family: sans-serif; font-size: 13px; color: #888; text-align: center; }
+  .platform.active { border-color: #E8A020; background: #FFF3CC; color: #8B4513; font-weight: 700; }
+  .platform .icon { font-size: 20px; margin-bottom: 4px; }
+  textarea, input[type=password], input[type=text] { width: 100%; padding: 10px 12px; border-radius: 8px; border: 2px solid #ddd; font-family: sans-serif; font-size: 14px; outline: none; background: #fff; }
+  textarea { resize: none; }
+  .api-box { background: #fff8e1; border: 1px solid #E8A020; border-radius: 12px; padding: 14px; margin-bottom: 8px; }
+  .api-box p { font-size: 12px; color: #8B4513; margin-bottom: 8px; }
+  .api-box a { color: #E8A020; }
+  .api-row { display: flex; gap: 8px; align-items: center; }
+  .api-row input { flex: 1; }
+  .api-save { cursor: pointer; border: 2px solid #E8A020; border-radius: 8px; padding: 9px 14px; background: #FFF3CC; color: #8B4513; font-family: sans-serif; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .api-status { font-size: 12px; margin-top: 6px; }
+  .api-status.ok { color: green; }
+  .api-status.no { color: #999; }
+  #genBtn { width: 100%; padding: 16px; border-radius: 12px; border: none; cursor: pointer; background: linear-gradient(135deg, #E8A020, #F5C842); color: #5C2D00; font-size: 16px; font-weight: 700; font-family: sans-serif; margin-top: 20px; }
+  #genBtn:disabled { background: #ccc; cursor: not-allowed; }
+  #result-box { margin-top: 20px; background: #fff; border-radius: 16px; overflow: hidden; border: 1px solid #E8D5A0; display: none; }
+  #recipe-photo { width: 100%; height: 220px; object-fit: cover; display: none; }
+  #photo-placeholder { width: 100%; height: 180px; background: linear-gradient(135deg, #F5C842, #E8A020); display: flex; align-items: center; justify-content: center; font-size: 64px; }
+  #result-inner { padding: 20px; }
+  #result-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  #result-title { font-weight: 700; color: #8B4513; }
+  #copyBtn { cursor: pointer; border: 2px solid #E8A020; border-radius: 8px; padding: 6px 14px; background: transparent; color: #8B4513; font-family: sans-serif; font-size: 13px; font-weight: 600; }
+  #result-text { white-space: pre-wrap; line-height: 1.7; font-size: 15px; word-break: break-word; }
+  #againBtn { margin-top: 12px; cursor: pointer; border: 2px solid #ddd; border-radius: 8px; padding: 8px 14px; background: transparent; color: #888; font-family: sans-serif; font-size: 14px; }
+  .photo-credit { font-size: 11px; color: #bbb; margin-top: 6px; }
+  .photo-credit a { color: #bbb; }
+</style>
+</head>
+<body>
+
+<h2>🍯 Медовый постмейкер</h2>
+<p class="subtitle">Генератор рецептов с мёдом для соцсетей</p>
+
+<div class="api-box">
+  <p>🔑 Введи свой <a href="https://console.anthropic.com/settings/keys" target="_blank">Anthropic API ключ</a> — он сохранится только в твоём браузере</p>
+  <div class="api-row">
+    <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." />
+    <button class="api-save" onclick="saveKey()">Сохранить</button>
+  </div>
+  <div class="api-status no" id="apiStatus">Ключ не сохранён</div>
+</div>
+
+<div class="label">Категория</div>
+<div class="chips" id="cats">
+  <button class="chip active" data-val="Завтрак" data-en="breakfast honey">Завтрак</button>
+  <button class="chip" data-val="Напитки" data-en="honey drink">Напитки</button>
+  <button class="chip" data-val="Десерты" data-en="honey dessert">Десерты</button>
+  <button class="chip" data-val="Салаты" data-en="salad honey">Салаты</button>
+  <button class="chip" data-val="Маринады" data-en="honey marinade">Маринады</button>
+  <button class="chip" data-val="Выпечка" data-en="honey baking">Выпечка</button>
+</div>
+
+<div class="label">Платформа</div>
+<div class="platforms" id="fmts">
+  <button class="platform active" data-val="Instagram"><div class="icon">📸</div>Instagram</button>
+  <button class="platform" data-val="Telegram"><div class="icon">✈️</div>Telegram</button>
+  <button class="platform" data-val="ВКонтакте"><div class="icon">💙</div>ВКонтакте</button>
+</div>
+
+<div class="label">Тон</div>
+<div class="chips" id="tones">
+  <button class="chip active" data-val="Душевный">Душевный</button>
+  <button class="chip" data-val="Экспертный">Экспертный</button>
+  <button class="chip" data-val="Игривый">Игривый</button>
+</div>
+
+<div class="label">Пожелания</div>
+<textarea id="extra" rows="2" placeholder="вегетарианский, без глютена..."></textarea>
+
+<button id="genBtn" onclick="generate()">🍯 Сгенерировать рецепт</button>
+
+<div id="result-box">
+  <div id="photo-placeholder">🍯</div>
+  <img id="recipe-photo" alt="" crossorigin="anonymous" />
+  <div id="result-inner">
+    <div class="photo-credit" id="photo-credit"></div>
+    <div id="result-header">
+      <span id="result-title">Готовый пост</span>
+      <button id="copyBtn" onclick="copyText()">Копировать</button>
+    </div>
+    <div id="result-text"></div>
+    <button id="againBtn" onclick="generate()">🔄 Ещё вариант</button>
+  </div>
+</div>
+
+<script>
+// Load saved key
+var savedKey = localStorage.getItem('anthropic_key') || '';
+if (savedKey) {
+  document.getElementById('apiKeyInput').value = savedKey;
+  document.getElementById('apiStatus').textContent = '✓ Ключ сохранён';
+  document.getElementById('apiStatus').className = 'api-status ok';
+}
+
+function saveKey() {
+  var key = document.getElementById('apiKeyInput').value.trim();
+  if (key) {
+    localStorage.setItem('anthropic_key', key);
+    document.getElementById('apiStatus').textContent = '✓ Ключ сохранён';
+    document.getElementById('apiStatus').className = 'api-status ok';
+  }
+}
+
+function setupChips(groupId) {
+  document.getElementById(groupId).addEventListener('click', function(e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    this.querySelectorAll('button').forEach(function(b){ b.classList.remove('active'); });
+    btn.classList.add('active');
+  });
+}
+setupChips('cats');
+setupChips('fmts');
+setupChips('tones');
+
+function getActive(groupId) {
+  var el = document.querySelector('#' + groupId + ' .active');
+  return el ? el.getAttribute('data-val') : '';
+}
+
+async function loadPhoto(query) {
+  try {
+    var r = await fetch('https://api.unsplash.com/photos/random?query=' + encodeURIComponent(query) + '&orientation=landscape&client_id=_mPHpVBwbhMgHOgKJyFnxDcMsFmjXDeGmNpFNQNLH0U');
+    if (!r.ok) return;
+    var j = await r.json();
+    if (j.urls && j.urls.regular) {
+      var img = document.getElementById('recipe-photo');
+      img.onload = function() {
+        document.getElementById('photo-placeholder').style.display = 'none';
+        img.style.display = 'block';
+      };
+      img.src = j.urls.regular;
+      var c = document.getElementById('photo-credit');
+      c.innerHTML = 'Фото: <a href="' + j.user.links.html + '?utm_source=honey&utm_medium=referral" target="_blank">' + j.user.name + '</a> / <a href="https://unsplash.com?utm_source=honey&utm_medium=referral" target="_blank">Unsplash</a>';
+    }
+  } catch(e) {}
+}
+
+async function generate() {
+  var apiKey = localStorage.getItem('anthropic_key') || document.getElementById('apiKeyInput').value.trim();
+  if (!apiKey) { alert('Сначала введи и сохрани API ключ!'); return; }
+
+  var btn = document.getElementById('genBtn');
+  btn.disabled = true;
+  btn.textContent = '🐝 Генерируем...';
+
+  var catEl = document.querySelector('#cats .active');
+  var cat = catEl ? catEl.getAttribute('data-val') : 'Завтрак';
+  var catEn = catEl ? catEl.getAttribute('data-en') : 'honey food';
+  var fmt = getActive('fmts');
+  var tone = getActive('tones');
+  var extra = document.getElementById('extra').value;
+
+  document.getElementById('recipe-photo').style.display = 'none';
+  document.getElementById('recipe-photo').src = '';
+  document.getElementById('photo-placeholder').style.display = 'flex';
+  document.getElementById('photo-credit').innerHTML = '';
+  document.getElementById('result-box').style.display = 'block';
+  document.getElementById('result-text').textContent = '...';
+
+  loadPhoto(catEn);
+
+  var prompt = 'Ты контент-менеджер пасеки. Напиши пост для ' + fmt + ' с рецептом из категории ' + cat + ' на основе меда. Тон: ' + tone + '. ' + (extra ? 'Пожелания: ' + extra + '. ' : '') + 'Структура: заголовок с эмодзи, описание, ингредиенты, рецепт 4-6 шагов, совет пасечника, хештеги. Только текст поста.';
+
+  try {
+    var r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'anthropic-version': '2023-06-01',
+        'x-api-key': apiKey,
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({ model: 'claude-sonnet-4-5', max_tokens: 1024, messages: [{ role: 'user', content: prompt }] })
+    });
+    var j = await r.json();
+    var text = j.content ? j.content.map(function(b){ return b.text||''; }).join('') : JSON.stringify(j).slice(0,400);
+    document.getElementById('result-text').textContent = text;
+  } catch(e) {
+    document.getElementById('result-text').textContent = 'Ошибка: ' + e.message;
+  }
+
+  btn.disabled = false;
+  btn.textContent = '🍯 Сгенерировать рецепт';
+}
+
+function copyText() {
+  var text = document.getElementById('result-text').textContent;
+  navigator.clipboard.writeText(text).then(function() {
+    var b = document.getElementById('copyBtn');
+    b.textContent = '✓ Скопировано!';
+    setTimeout(function(){ b.textContent = 'Копировать'; }, 2000);
+  });
+}
+</script>
+</body>
+</html>
